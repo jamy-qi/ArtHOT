@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArtHOT 视觉艺术热点站 · 项目介绍</title>
+<style>
+  :root {
+    --bg: #faf8f5;
+    --panel: #ffffff;
+    --ink: #23211e;
+    --muted: #6b6660;
+    --line: #e6e0d8;
+    --accent: #176b75;
+    --accent-soft: #e7f0f1;
+    --warm: #b0483a;
+    --warm-soft: #f7ecea;
+    --gold: #9a7b2e;
+    --gold-soft: #f6f1e3;
+    --code: #2d2a26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.7;
+    font-size: 15px;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px 80px; }
+
+  header {
+    background: linear-gradient(135deg, #133a40 0%, #176b75 55%, #1f8a95 100%);
+    color: #fff;
+    padding: 64px 0 56px;
+  }
+  header .inner { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  header h1 { margin: 0 0 12px; font-size: 34px; letter-spacing: 0.5px; font-weight: 700; }
+  header .lead { margin: 0; font-size: 17px; color: #d5eaec; max-width: 680px; }
+  .badges { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge {
+    font-size: 12.5px; padding: 4px 12px; border-radius: 999px;
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.25);
+  }
+
+  h2 {
+    font-size: 24px; margin: 56px 0 8px; padding-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  h2 .no { color: var(--accent); margin-right: 10px; font-variant-numeric: tabular-nums; }
+  h3 { font-size: 17px; margin: 26px 0 8px; color: #33433f; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+  p { margin: 10px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* 流转图 */
+  .flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; margin: 28px 0 8px; }
+  .step {
+    flex: 1 1 130px; min-width: 118px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 16px 14px;
+    text-align: center; position: relative;
+  }
+  .step .n {
+    display: inline-block; width: 24px; height: 24px; line-height: 24px;
+    border-radius: 50%; background: var(--accent); color: #fff;
+    font-size: 13px; font-weight: 700; margin-bottom: 8px;
+  }
+  .step .t { font-weight: 700; font-size: 14.5px; display: block; margin-bottom: 4px; }
+  .step .d { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .arrow {
+    align-self: center; color: var(--accent); font-size: 20px; flex: 0 0 auto;
+  }
+  @media (max-width: 760px) { .arrow { transform: rotate(90deg); } .flow { flex-direction: column; } }
+
+  /* 卡片 */
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 20px 22px; margin: 16px 0;
+  }
+  .card h4 { margin: 0 0 10px; font-size: 16px; color: var(--accent); }
+  .card ul { margin: 6px 0; padding-left: 20px; }
+  .card li { margin: 5px 0; }
+  .card li strong { color: #33433f; }
+
+  /* 表格 */
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 14px; background: var(--panel); }
+  th, td { border: 1px solid var(--line); padding: 9px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--accent-soft); color: #2a4a4e; font-weight: 600; white-space: nowrap; }
+  td code, th code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--accent-soft); color: #14555c; padding: 1px 6px; border-radius: 4px; font-size: 13px;
+  }
+  pre {
+    background: var(--code); color: #e8e4dc; padding: 16px 18px; border-radius: 10px;
+    overflow-x: auto; font-size: 13px; line-height: 1.6;
+  }
+  pre code { background: none; color: inherit; padding: 0; }
+
+  .note {
+    border-left: 3px solid var(--gold); background: var(--gold-soft);
+    padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; font-size: 14px;
+  }
+  .warn {
+    border-left: 3px solid var(--warm); background: var(--warm-soft);
+    padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; font-size: 14px;
+  }
+
+  .cols { display: flex; flex-wrap: wrap; gap: 16px; }
+  .cols > div { flex: 1 1 300px; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); margin: 1px 2px; }
+  .tag.warm { background: var(--warm-soft); color: var(--warm); }
+  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 56px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="inner">
+    <h1>ArtHOT · 视觉艺术热点站</h1>
+    <p class="lead">一个自己找热点、自己写日报的视觉艺术 / 美术行业热点站框架——把信源换成你的、把「什么算重要」换成你的判断，它就是你的行业热点站。</p>
+    <div class="badges">
+      <span class="badge">Node.js 24</span>
+      <span class="badge">TypeScript</span>
+      <span class="badge">React Router（SSR）</span>
+      <span class="badge">Fastify</span>
+      <span class="badge">PostgreSQL 17</span>
+      <span class="badge">pg-boss 队列</span>
+      <span class="badge">Docker Compose</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <h2><span class="no">01</span>这个项目是什么</h2>
+  <p>ArtHOT 是一个<strong>自托管的行业热点网站框架</strong>，默认配置为「视觉艺术 / 美术」示例站（绘画、雕塑、版画、当代艺术、摄影、装置）。它每天从一批艺术信源里收资料，用大模型先筛一遍、再独立打两次分，挑出真正值得看的，写成中文标题和摘要；把不同来源说的同一件事聚成一个事件、按有多少人在说排出热度；每天早上出一份日报，每周一、每月 1 日出周报和月报。</p>
+  <p>它由开源框架 <strong>AIHOT</strong> 改造而来——同一个引擎，把站名、分类、信源、评分标准和提示词换成艺术行业的，就变成了 ArtHOT。核心代码（<code>apps/</code>、<code>packages/</code>）基本不用动，行业知识都收在 <code>site/</code>（站名文案）和 <code>industry/</code>（分类、信源、提示词、门槛）两个目录里。</p>
+
+  <h2><span class="no">02</span>核心数据流转</h2>
+  <p class="sub">一条资料从信源进入、到读者看到，要走下面六步。每一步的提示词都在 <code>industry/prompts/</code>，改标准不用改代码。</p>
+
+  <div class="flow">
+    <div class="step"><span class="n">1</span><span class="t">采集</span><span class="d">六种信源<br>判重 · 抓原文</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="n">2</span><span class="t">预筛</span><span class="d">是不是艺术的事<br>宽召回只拦无关</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="n">3</span><span class="t">评分 ×2</span><span class="d">独立打两次分<br>五维加权 0–100</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="n">4</span><span class="t">写作</span><span class="d">中文标题 · 摘要<br>分类标签 · 事实</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="n">5</span><span class="t">归组</span><span class="d">聚成事件<br>算热度 · 写综述</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="n">6</span><span class="t">出版</span><span class="d">日报周报月报<br>网页 · RSS · API</span></div>
+  </div>
+
+  <div class="note">所有公开出口（网页、RSS、公开 API、MCP、站点地图、分享图）都只读 <code>packages/backend/src/publication/</code> 这一个<strong>公开读取层</strong>；公开范围、精选席位、事实证据条件只在 <code>publication/scope.ts</code> 里定义。读者打开页面只读数据库里已经算好的结果，<strong>页面本身不触发模型调用</strong>——模型只在 worker 的任务里调用。</div>
+
+  <h2><span class="no">03</span>每一步在做什么</h2>
+
+  <div class="card">
+    <h4>① 采集（collect）</h4>
+    <p>六种信源，各有读取器（<code>packages/backend/src/sources/</code>）：</p>
+    <ul>
+      <li><code>rss</code> 订阅源 · <code>web_list</code> 网页列表（配选择器）· <code>json_list</code> JSON 接口</li>
+      <li><code>x_search</code> X 账号（需 SocialData）· <code>mp_account</code> 公众号（需极致了）· <code>external</code> 外部脚本推送</li>
+    </ul>
+    <p>信源分三级，各级入选门槛不同：<strong>T1 官方一手</strong>（官网、官方博客、机构）、<strong>T1_5 官方账号 / 准官方</strong>、<strong>T2 媒体与个人</strong>。抓取频率按产出自动调整；新信源首次导入、发现时已发布超过 48 小时的存量，按原文时间归档，不进「今天」、不推送（<strong>旧文不刷屏</strong>）。</p>
+  </div>
+
+  <div class="card">
+    <h4>② 预筛（prefilter）</h4>
+    <p>宽召回的艺术相关性判断，不做质量、真假或热度评审，只拦明显无关。输出三选一：</p>
+    <ul>
+      <li><code>PASS</code>：有明确的视觉艺术信息（展览、拍卖、艺术家、机构、遗产、评论观点）</li>
+      <li><code>BLOCK</code>：确认与视觉艺术无关（纯设计 / 建筑 / 时尚 / 商业手工艺、普通经营、个人日常）</li>
+      <li><code>UNKNOWN</code>：材料不足以判断，保留待补材料，不直接丢弃</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>③ 评分（score ×2）</h4>
+    <p>同一份评分标准<strong>独立打两次分</strong>（各 0–100），两次之和 ≥ 2 × 门槛才算精选候选。先用一句话还原「谁、在什么时候、做了什么、处于什么阶段」，再从 7 类内容类型里选最贴近的一类：</p>
+    <p>
+      <span class="tag">exhibition_opening 展览开幕</span>
+      <span class="tag">auction_result 拍卖成交</span>
+      <span class="tag">artist_achievement 艺术家成就</span>
+      <span class="tag">institution_event 机构事件</span>
+      <span class="tag">market_trend 市场行情</span>
+      <span class="tag">criticism_opinion 评论观点</span>
+      <span class="tag">collection_heritage 收藏遗产</span>
+    </p>
+    <p>每类按<strong>五轴</strong>独立打 0–10 分、再按类型权重加权合成总分：</p>
+    <ul>
+      <li><code>sig</code> 实质份量 · <code>nov</code> 信息增量 · <code>cred</code> 证据强度 · <code>reson</code> 共振面 · <code>act</code> 可用性</li>
+    </ul>
+    <p>门槛按信源分级：<strong>T1 60 · T1_5 65 · T2 76</strong>；官方画廊账号的日常展览公告密集、读者只要重要展览，可给它一个「画廊」类别把门槛抬到 70。</p>
+  </div>
+
+  <div class="card">
+    <h4>④ 结构化与写作（structure + understand）</h4>
+    <p><strong>结构化</strong>：抽出分类、标签、主体机构、新闻事实（谁做了什么、对什么、何时，附原文证据与适用条件）。<strong>写作</strong>：中文标题、答案先行的摘要、推荐理由；外文全文另走翻译。几道安全阀：</p>
+    <ul>
+      <li><strong>防张冠李戴</strong>：标题摘要里出现的机构，必须在原文里也出现过，否则退回原标题、丢掉摘要</li>
+      <li><strong>防幻觉</strong>：每个数字、作品名、展览名都必须在原文里找得到对应，不靠「行业常识」扩写</li>
+      <li><strong>改用词</strong>：写完再用 <code>industry/wording.ts</code> 里的禁用词表统一改一次（夸张说法、读者看不懂的行话）</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>⑤ 归组与热度（group + heat）</h4>
+    <p>同一件事，官网发一篇、媒体转十篇、X 上吵一天，读者只需要看到一次。ArtHOT 把它们聚成一个<strong>事件</strong>：先用标题摘要的向量（没配向量服务时比文字重合度）在最近两周找候选，再让模型判断是<strong>同一次发生</strong>、<strong>同一事件的后续进展</strong>、还是<strong>两件事</strong>；拿不准的合并，写入前再让模型复核一遍。</p>
+    <p><strong>热度按事件算、不按文章算</strong>：48 小时内每个独立来源只算一次、24 小时减半。重复抓取不会多算，一家媒体发十篇也只算一次，所以排在前面的，是真正有很多人在说的事。和 6 小时前比涨得快的标「上升」，新出现的标「新」。</p>
+  </div>
+
+  <div class="card">
+    <h4>⑥ 出版（reports + publication）</h4>
+    <ul>
+      <li><strong>日报</strong>（每天 08:00，北京时间）：按规则编出当天要闻，一件事一条，报过的只在有新进展时跟进，<strong>不调模型</strong>；报头显示「N 个新展览」</li>
+      <li><strong>周报</strong>（每周一 10:00）、<strong>月报</strong>（每月 1 日 10:30）：从日报汇编，模型只写总述和栏目导读</li>
+      <li><strong>出口</strong>：网页（首页 / 全部动态 / 热点榜 / 主题 / 日报周报月报）、RSS、公开 API（<code>/api/v1/</code>）、MCP（<code>/api/mcp</code>）、Agent Markdown、<code>llms.txt</code>、站点地图、分享图</li>
+    </ul>
+  </div>
+
+  <h2><span class="no">04</span>系统架构：三个进程 + 一个数据层</h2>
+  <div class="cols">
+    <div class="card">
+      <h4>api（apps/api）</h4>
+      <p>Fastify。站点自用接口（<code>/api/site/</code>）、公开 API（<code>/api/v1/</code>）、RSS、MCP、后台接口、图片代理、分享图。</p>
+    </div>
+    <div class="card">
+      <h4>worker（apps/worker）</h4>
+      <p>pg-boss 任务队列与定时任务：抓信源、调模型、归组、算热度、出日报、告警、清理。<strong>所有模型调用都在这里</strong>。</p>
+    </div>
+    <div class="card">
+      <h4>web（apps/web）</h4>
+      <p>React Router 服务端渲染的网页。<strong>只通过 HTTP 读 api，不碰数据库</strong>。</p>
+    </div>
+    <div class="card">
+      <h4>backend + contracts</h4>
+      <p>全部业务代码在 <code>packages/backend/</code>（sources / content / editorial / events / publication / reports / providers / admin…），前后端共用的类型和常量在 <code>packages/contracts/</code>。</p>
+    </div>
+  </div>
+
+  <div class="note">几条不变的规则：<strong>一个公开读取层</strong>（所有出口读 <code>publication/</code>）；<strong>页面不调模型</strong>（读者只读数据库已有结果）；<strong>花钱的请求有回执</strong>（进程重启 / 重试时复用已付费结果，不重复花钱，<code>providers/receipts.ts</code>）；<strong>预算熔断</strong>（每个付费服务有每分钟 / 每小时 / 每天上限）；<strong>公开内容匿名</strong>（管理员和访客看到的一样，后台只允许管理员）。这些边界由 <code>tests/architecture.test.ts</code> 检查。</div>
+
+  <h2><span class="no">05</span>ArtHOT 的行业配置</h2>
+  <p class="sub">「改成你的行业」时，几乎只改 <code>site/</code> 和 <code>industry/</code> 两个目录，代码基本不动。</p>
+
+  <h3>分类体系（6 类）</h3>
+  <table>
+    <tr><th>key</th><th>标签</th><th>日报分节</th><th>收什么</th></tr>
+    <tr><td><code>exhibitions</code></td><td>展览</td><td>展览开幕</td><td>重要展览、双年展/艺博会、个展群展开幕</td></tr>
+    <tr><td><code>market</code></td><td>市场</td><td>艺术市场</td><td>拍卖成交、画廊代理、收藏交易、行情</td></tr>
+    <tr><td><code>artists</code></td><td>艺术家</td><td>艺术家动态</td><td>获奖、重要创作、委托、工作室动态</td></tr>
+    <tr><td><code>institutions</code></td><td>机构</td><td>机构动态</td><td>博物馆/美术馆人事、收藏、政策、开闭馆</td></tr>
+    <tr><td><code>criticism</code></td><td>观点</td><td>评论与观点</td><td>艺术评论、策展观点、访谈</td></tr>
+    <tr><td><code>heritage</code></td><td>遗产</td><td>遗产与政策</td><td>文保、文物返还、版权与政策法规</td></tr>
+  </table>
+
+  <h3>主题页（3 组 · 33 主题）</h3>
+  <ul>
+    <li><strong>机构与画廊</strong>：MoMA、泰特、古根海姆、卢浮宫、大英博物馆、大都会、蓬皮杜、佳士得、苏富比、富艺斯、高古轩、佩斯、卓纳、豪瑟沃斯、UCCA、龙美术馆、余德耀、嘉德、保利</li>
+    <li><strong>艺术门类</strong>：绘画、雕塑、版画、摄影、装置、影像/新媒体、行为艺术</li>
+    <li><strong>内容类型</strong>：展览开幕、拍卖成交、艺术家动态、机构动态、市场行情、观点评论、遗产与政策</li>
+  </ul>
+
+  <h3>示范信源（中英双语 · 7 个）</h3>
+  <table>
+    <tr><th>名称</th><th>类型</th><th>说明</th></tr>
+    <tr><td>The Art Newspaper</td><td>RSS（T2 媒体）</td><td>国际艺术报纸</td></tr>
+    <tr><td>Artnet News</td><td>RSS（T2 媒体）</td><td>艺术市场与新闻</td></tr>
+    <tr><td>Artforum</td><td>RSS（T2 媒体）</td><td>当代艺术评论</td></tr>
+    <tr><td>ARTnews</td><td>RSS（T2 媒体）</td><td>艺术新闻</td></tr>
+    <tr><td>Colossal</td><td>RSS（T2 媒体）</td><td>当代艺术与设计</td></tr>
+    <tr><td>e-flux</td><td>RSS（T2 媒体）</td><td>艺术展览公告</td></tr>
+    <tr><td>雅昌艺术网</td><td>RSS（T2 媒体）</td><td>中文艺术资讯</td></tr>
+  </table>
+  <p class="sub">示范信源只保证首启有内容；上线前在后台「信源」页换成自己行业真正要盯的源。</p>
+
+  <h2><span class="no">06</span>技术栈与目录</h2>
+  <div class="cols">
+    <div>
+      <h3>技术栈</h3>
+      <ul>
+        <li>Node.js 24（直接跑 TypeScript，后端无构建步骤）</li>
+        <li>TypeScript · React Router（SSR）· Tailwind CSS</li>
+        <li>Fastify（API）· PostgreSQL 17 · pg-boss（队列）</li>
+        <li>npm workspaces 单仓 · Docker Compose</li>
+      </ul>
+    </div>
+    <div>
+      <h3>目录结构</h3>
+      <ul>
+        <li><code>site/</code> 这个站自己的：站名文案、每步模型、品牌、条款页、根目录文件、changelog</li>
+        <li><code>industry/</code> 行业包：分类标签、主题、示范信源、提示词、门槛</li>
+        <li><code>apps/</code> + <code>packages/</code> 引擎框架</li>
+        <li><code>modules/</code> 只有本站要的扩展功能</li>
+        <li><code>database/migrations/</code> 数据库迁移</li>
+        <li><code>tests/</code> + <code>apps/web/tests/</code> 测试</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="warn"><strong>上线前还需要做的：</strong>① 改写条款 / 隐私页（<code>site/pages/</code> 是模板）；② 替换品牌 Logo（<code>site/brand/</code>）；③ 用自己标注的样本重新校准门槛（<code>scripts/eval-selection.ts</code>）；④ 在后台换掉示范信源。另外，<strong>不要使用 AIHOT 的名字和 Logo</strong>——换上你自己的名字，它就是你的站。</div>
+
+  <footer>
+    ArtHOT · 视觉艺术热点站框架 · 由 AIHOT 开源引擎改造 · MIT 许可（代码）/ 名字与 Logo 不在许可范围内
+  </footer>
+</div>
+
+</body>
+</html>
