@@ -96,7 +96,7 @@ test("a few Han characters in a long English body do not make it Chinese", () =>
     assert.equal(isChineseBody({ language: null, body_text }), false);
     assert.equal(exportTranslation({ language: null, body_text, tr_html: "<p>译文</p>", tr_complete: true }), "<p>译文</p>");
   }
-  assert.equal(isChineseBody({ language: null, body_text: "这是一段真正用中文写成的长正文，讲的是模型与智能体。".repeat(120) }), true);
+  assert.equal(isChineseBody({ language: null, body_text: "这是一段真正用中文写成的长正文，讲的是展览与艺术家。".repeat(120) }), true);
   // Chinese news full of product names and a link is about a quarter Han, and is still Chinese.
   const news = "10 月 1 日消息，昨日推送 26H2 更新后，微软在官网公布了 Windows 11 ISO 下载镜像，支持全新安装与升级。下载地址：https://www.microsoft.com/en-us/software-download/windows11?utm_source=feed&utm_medium=rss 。Microsoft Windows Insider Program 同步更新 Release Preview Channel。";
   assert.equal(isChineseBody({ language: null, body_text: news.repeat(2) }), true);
@@ -107,9 +107,9 @@ test("a few Han characters in a long English body do not make it Chinese", () =>
   assert.equal(looksZh("Hello 世界"), true);
 });
 
-test("displayTag maps slash tags to clean labels, hides internal filter tags, and keeps ordinary tags", () => {
-  assert.equal(displayTag("开源/仓库"), "开源");
-  assert.equal(displayTag("部署/工程"), "工程部署");
-  assert.equal(displayTag("非AI/通用工具"), null);
-  assert.equal(displayTag("OpenAI"), "OpenAI");
+test("displayTag maps slash tags to clean labels and keeps ordinary tags", () => {
+  assert.equal(displayTag("展览开幕"), "展览");
+  assert.equal(displayTag("影像/新媒体"), "影像");
+  assert.equal(displayTag("观点/评论"), "观点");
+  assert.equal(displayTag("MoMA"), "MoMA");
 });

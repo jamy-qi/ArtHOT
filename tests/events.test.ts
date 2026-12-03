@@ -21,7 +21,7 @@ import { loadStoryDetail, resolveStory } from "@aihot/backend/publication/storie
 
 const T = tag();
 const SOURCE = `test-events-${T}`;
-const FACT_TITLE = `测试事件${T}发布新模型`;
+const FACT_TITLE = `测试事件${T}揭幕新展览`;
 
 // The model calls the first candidate the same occurrence (and, asked about a pair, agrees), but
 // only once the test lets it answer; the same stub serves the judge and the review model.
@@ -42,7 +42,7 @@ const provider = await stub(async (_hit, req) => {
   const ids = [...user.matchAll(/【候选 (C\d+)】/g)].map((m) => m[1]!);
   const answer = pair
     ? { a: "发布", b: "发布", relation: pairRelation ?? relation, difference: "", confidence: 0.95 }
-    : { query: "发布新模型", decisions: ids.map((id, index) => ({ id, relation: answerAll || index === 0 ? relation : "UNRELATED", confidence: 0.95, note: "" })), selection: { addsValue: true, reason: "fixture news" } };
+    : { query: "揭幕新展览", decisions: ids.map((id, index) => ({ id, relation: answerAll || index === 0 ? relation : "UNRELATED", confidence: 0.95, note: "" })), selection: { addsValue: true, reason: "fixture news" } };
   return { id: "stub", choices: [{ message: { content: JSON.stringify(answer) } }], usage: { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 } };
 });
 for (const name of ["DEEPSEEK", "XIAOMI_MIMO"]) {
@@ -73,10 +73,10 @@ function randomText() {
 
 async function report(suffix: string, title = FACT_TITLE, summary = "摘要", publishedAt = new Date()) {
   const { articleId } = await upsertMaterial({
-    sourceId: SOURCE, url: `https://example.com/events-${T}-${suffix}`, title: `Model launch ${T} ${suffix}`, bodyText: "A new model.", bodyStatus: "ok", via: "fetch", publishedAt,
+    sourceId: SOURCE, url: `https://example.com/events-${T}-${suffix}`, title: `Exhibition opening ${T} ${suffix}`, bodyText: "A new exhibition.", bodyStatus: "ok", via: "fetch", publishedAt,
   });
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output)
-            VALUES (${articleId}, 1, 'rule', 'pass', 'ai-models', ${title}, ${summary}, 80, false, ${sql.json({ fact: { title, subject: "测试", action: "发布", object: "模型" } })})`;
+            VALUES (${articleId}, 1, 'rule', 'pass', 'exhibitions', ${title}, ${summary}, 80, false, ${sql.json({ fact: { title, subject: "测试", action: "揭幕", object: "展览" } })})`;
   await publishArticle(articleId);
   return articleId;
 }
@@ -475,11 +475,11 @@ test("a composite first, with no candidates, stays standalone and cannot become 
   assert.equal((await sql`SELECT 1 FROM story_signals WHERE article_id = ${composite}`).length, 0);
 });
 
-test("a composite arriving after independent products only mentions them even when the model calls both the same occurrence", async () => {
+test("a composite arriving after independent exhibitions only mentions them even when the model calls both the same occurrence", async () => {
   hold = gate(); hold.open();
   const text = randomText();
-  const one = await storyWithRoot(`${text}甲`, "composite-product-a");
-  const two = await storyWithRoot(`${text}乙`, "composite-product-b");
+  const one = await storyWithRoot(`${text}甲`, "composite-exhibition-a");
+  const two = await storyWithRoot(`${text}乙`, "composite-exhibition-b");
   const id = await report("composite-last", text, text);
   await setScope(id, "composite");
   answerAll = true;
@@ -501,7 +501,7 @@ test("a newly identified composite loses automatic membership and cannot serve a
   const text = randomText();
   const old = await storyWithRoot(text, "old-composite-root");
   await setScope(old.articleId, "composite");
-  const actual = await storyWithRoot(text, "actual-product-root");
+  const actual = await storyWithRoot(text, "actual-exhibition-root");
   const hits = provider.hits();
   assert.deepEqual(await consolidate([old.storyId, actual.storyId]), []);
   assert.equal(provider.hits(), hits, "known composite is not root evidence even before repair");
@@ -510,7 +510,7 @@ test("a newly identified composite loses automatic membership and cannot serve a
   const memberships = await sql<{ fact_id: number; role: string }[]>`SELECT fact_id, role FROM fact_articles WHERE article_id = ${old.articleId}`;
   assert.deepEqual(memberships.map((r) => [Number(r.fact_id), r.role]), [[actual.factId, "mention"]]);
   const [story] = await sql`SELECT merged_into FROM stories WHERE id = ${old.storyId}`;
-  assert.equal(story!.merged_into, null, "removing a composite does not redirect its empty story into one mentioned product");
+  assert.equal(story!.merged_into, null, "removing a composite does not redirect its empty story into one mentioned exhibition");
 });
 
 test("composite classification never deletes an editor's explicit membership", async () => {
@@ -529,7 +529,7 @@ test("ROUNDUP answers describe a pair, not the single query's identity; grounded
   const text = randomText();
   await storyWithRoot(text, "roundup-pair-candidate");
   const id = await report("single-roundup-pair", text, text);
-  await setScope(id, "single", { title: text, subject: "测试", action: "发布", object: "模型", evidence: "A new model.", conditions: [{ text: "仅预览用户", quote: "Preview users only." }] });
+  await setScope(id, "single", { title: text, subject: "测试", action: "揭幕", object: "展览", evidence: "A new exhibition.", conditions: [{ text: "仅预览用户", quote: "Preview users only." }] });
   relation = "ROUNDUP";
   try {
     const result = await groupArticle(id);
@@ -538,7 +538,7 @@ test("ROUNDUP answers describe a pair, not the single query's identity; grounded
     assert.equal(fact!.conditions, "仅预览用户");
     const [membership] = await sql`SELECT role, evidence FROM fact_articles WHERE article_id = ${id}`;
     assert.equal(membership!.role, "primary", "T1 comes from tier");
-    assert.equal(membership!.evidence, "A new model.\nPreview users only.");
+    assert.equal(membership!.evidence, "A new exhibition.\nPreview users only.");
   } finally { relation = "SAME_OCCURRENCE"; }
 });
 
@@ -700,9 +700,9 @@ test("long report and fact titles stay complete on stories and story development
   hold = gate();
   hold.open();
   const anchor = randomText();
-  const rootTitle = `${anchor}：研究机构公开完整技术评估报告指出大型推理模型虽在形式化证明取得重要突破但目前仍难以泛化到新领域`;
-  const devTitle = `${anchor}：Gary Marcus 评 Levent Alpöge 借助 Claude 证明黎曼猜想：不是 AI 独立完成，也难以泛化`;
-  const frameTitle = `${randomText()}：研究团队正式公布最新可验证数学推理基准并同步开放全部代码权重与详细评测复现文档供社区独立核验`;
+  const rootTitle = `${anchor}：艺术机构公开完整馆藏研究报告指出现代绘画虽在材料鉴定与作品修复方面取得重要突破但目前仍难以还原跨越多个历史时期的全部创作背景与流传细节`;
+  const devTitle = `${anchor}：资深艺术评论家评泰特美术馆借助跨馆合作完成大型回顾展策划：这不是单一机构独立完成的成果，也难以直接复制到其他馆藏与展览项目`;
+  const frameTitle = `${randomText()}：策展团队正式公布最新现代艺术馆藏研究成果并同步开放全部作品图录与详细文献来源供各地美术馆研究人员和艺术史学者独立核验`;
   assert.ok(rootTitle.length > 60 && devTitle.length > 60 && frameTitle.length > 60);
 
   const sharedSummary = `${randomText()}${randomText()}${randomText()}${randomText()}${randomText()}`;
@@ -736,7 +736,7 @@ test("long report and fact titles stay complete on stories and story development
   }
 
   const frameId = await report("long-frame", frameTitle, "带长事实标题的报道");
-  await setScope(frameId, "single", { title: frameTitle, subject: "研究团队", action: "公布", object: "基准" });
+  await setScope(frameId, "single", { title: frameTitle, subject: "策展团队", action: "公布", object: "研究成果" });
   const framed = await groupArticle(frameId);
   assert.equal(framed.verdict, "new-story");
   const [framedRow] = await sql<{ story_title: string; fact_title: string }[]>`

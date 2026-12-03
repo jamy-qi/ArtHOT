@@ -44,7 +44,7 @@ const provider = await stub(async (_hit, req) => {
     }
     if (s.includes("never keeps")) return "丢了链接。";
     if (s.includes("Cited paragraph")) return '引用<a id="L0">来源</a>的段落。';
-    if (s.includes("Introducing")) return "隆重推出 Sonnet 5.5。";
+    if (s.includes("Introducing")) return "新展览隆重开幕。";
     return s.includes("twenty") ? "价格是二十美元。" : s.includes("ten") ? "价格是十美元。" : "译文";
   });
   return { id: "stub", choices: [{ message: { content: JSON.stringify({ t }) } }], usage: { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 } };
@@ -82,20 +82,20 @@ after(async () => {
 test("Japanese bodies with kanji are translated with or without a language hint", async () => {
   // A newer Chinese original used to be skipped. Reconsidering old language skips must neither
   // send it to a paid provider nor let it take the single batch slot from Japanese behind it.
-  const { articleId: chinese } = await upsertMaterial({ sourceId: SOURCE, url: `${URL_}-chinese`, title: '新的模型已发布',
+  const { articleId: chinese } = await upsertMaterial({ sourceId: SOURCE, url: `${URL_}-chinese`, title: '新的展览已开幕',
     bodyText: '这是已经用中文写好的完整正文。', bodyHtml: '<p>这是已经用中文写好的完整正文。</p>',
     bodyStatus: 'ok', via: 'fetch', publishedAt: new Date(Date.now() - 60_000), discoveredAt: new Date(Date.now() + 600_000) });
   await sql`INSERT INTO analyses (article_id,input_revision,origin,relevance,category,title_zh,summary_zh,reason_zh,score,selected)
-    VALUES (${chinese},1,'rule','pass','ai-models','新的模型已发布','摘要','理由',90,true)`;
+    VALUES (${chinese},1,'rule','pass','exhibitions','新的展览已开幕','摘要','理由',90,true)`;
   await publishArticle(chinese, { releasedAt: new Date(Date.now() - 60_000) });
   await sql`INSERT INTO translation_attempts(article_id,revision,attempts,outcome,reason)
     VALUES (${chinese},1,1,'skipped','no foreign-language body')`;
   for (const language of ["ja", null]) {
-    const text = `新しい人工知能モデルを公開しました。日本語の性能が向上しています。${T}`;
-    const { articleId } = await upsertMaterial({ sourceId: SOURCE, url: `${URL_}-japanese-${language}`, title: `新しい人工知能モデル ${T}`,
+    const text = `新しい美術展を開幕しました。展示作品の構成が充実しています。${T}`;
+    const { articleId } = await upsertMaterial({ sourceId: SOURCE, url: `${URL_}-japanese-${language}`, title: `新しい美術展 ${T}`,
       language, bodyText: text, bodyHtml: `<p>${text}</p>`, bodyStatus: "ok", via: "fetch", publishedAt: new Date(Date.now() - 60_000) });
     await sql`INSERT INTO analyses (article_id,input_revision,origin,relevance,category,title_zh,summary_zh,reason_zh,score,selected)
-      VALUES (${articleId},1,'rule','pass','ai-models','发布新模型','摘要','理由',90,true)`;
+      VALUES (${articleId},1,'rule','pass','exhibitions','揭幕新展览','摘要','理由',90,true)`;
     await publishArticle(articleId, { releasedAt: new Date(Date.now() - 60_000) });
     await sql`INSERT INTO translation_attempts(article_id,revision,attempts,outcome,reason)
       VALUES (${articleId},1,1,'skipped','no foreign-language body')`;
@@ -115,12 +115,12 @@ test("a presentation-only source update repairs original and translated bodies w
     bodyStatus: "ok" as const, via: "fetch" as const, publishedAt: new Date(Date.now() - 60_000) };
   const { articleId } = await upsertMaterial(material);
   await sql`INSERT INTO analyses (article_id,input_revision,origin,relevance,category,title_zh,summary_zh,reason_zh,score,selected)
-    VALUES (${articleId},1,'rule','pass','ai-models','模型改进','摘要','理由',90,true)`;
+    VALUES (${articleId},1,'rule','pass','exhibitions','展览改进','摘要','理由',90,true)`;
   await sql`UPDATE articles SET processing_state='analyzed',grouping_status='complete' WHERE id=${articleId}`;
   await sql`UPDATE sources SET syndicate_fulltext=true WHERE id=${SOURCE}`;
   await publishArticle(articleId, { releasedAt: new Date(Date.now() - 60_000) });
   await sql`INSERT INTO translations(article_id,lang,revision,body_html,body_text,complete,origin)
-    VALUES (${articleId},'zh',1,${'<p>模型有实用改进。</p><p>阅读<a href="https://example.com/old">文档</a>。</p>'},'模型有实用改进。阅读文档。',true,'model')`;
+    VALUES (${articleId},'zh',1,${'<p>展览有实质改进。</p><p>阅读<a href="https://example.com/old">文档</a>。</p>'},'展览有实质改进。阅读文档。',true,'model')`;
   const [before] = await sql`SELECT revision,content_hash,processing_state,grouping_status,timeline_at FROM articles WHERE id=${articleId}`;
   const [publication] = await sql`SELECT revision,selected,fact_id,story_id FROM publications WHERE article_id=${articleId}`;
   const calls = provider.hits();
@@ -143,7 +143,7 @@ test("a presentation-only source update repairs original and translated bodies w
   const feedItem = feed.body.split("<item>").find(item => item.includes(`<guid isPermaLink="false">${articleId}</guid>`));
   assert.match(feedItem ?? "", /chart\.png/);
   assert.match(feedItem ?? "", /example.com\/docs/);
-  assert.match(feedItem ?? "", /模型有实用改进/);
+  assert.match(feedItem ?? "", /展览有实质改进/);
   assert.deepEqual({ ...(await sql`SELECT revision,content_hash,processing_state,grouping_status,timeline_at FROM articles WHERE id=${articleId}`)[0] }, { ...before });
   assert.deepEqual({ ...(await sql`SELECT revision,selected,fact_id,story_id FROM publications WHERE article_id=${articleId}`)[0] }, { ...publication });
   assert.equal(provider.hits(), calls);
@@ -172,7 +172,7 @@ test("a translation finishing during a layout refresh cannot restore the missing
     bodyHtml: `<p>${text}</p>`, bodyStatus: "ok" as const, via: "fetch" as const, publishedAt: new Date(Date.now() - 60_000) };
   const { articleId } = await upsertMaterial(input);
   await sql`INSERT INTO analyses (article_id,input_revision,origin,relevance,category,title_zh,summary_zh,reason_zh,score,selected)
-    VALUES (${articleId},1,'rule','pass','ai-models','模型价格','摘要','理由',90,true)`;
+    VALUES (${articleId},1,'rule','pass','exhibitions','展览票价','摘要','理由',90,true)`;
   await publishArticle(articleId, { releasedAt: new Date(Date.now() - 60_000) });
   asked = gate(); hold = gate();
   const translating = translateArticle(articleId);
@@ -187,7 +187,7 @@ test("a translation finishing during a layout refresh cannot restore the missing
 test("a text corrected while its translation was running is translated again, and the old translation is not shown", async () => {
   const { articleId: id } = await material("ten");
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, reason_zh, score, selected)
-            VALUES (${id}, 1, 'rule', 'pass', 'ai-models', ${`价格更新-${T}`}, '摘要', '理由', 90, true)`;
+            VALUES (${id}, 1, 'rule', 'pass', 'exhibitions', ${`价格更新-${T}`}, '摘要', '理由', 90, true)`;
   await publishArticle(id, { releasedAt: new Date(Date.now() - 60_000) });
 
   // The model is asked about revision 1; the source corrects the price before it answers.
@@ -229,7 +229,7 @@ test("links and images inside a paragraph survive the translation, or the paragr
     bodyStatus: "ok", via: "fetch", publishedAt: new Date(Date.now() - 60_000), discoveredAt: new Date(Date.now() + 1_200_000),
   });
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, reason_zh, score, selected)
-            VALUES (${id}, 1, 'rule', 'pass', 'ai-models', ${`链接-${T}`}, '摘要', '理由', 90, true)`;
+            VALUES (${id}, 1, 'rule', 'pass', 'exhibitions', ${`链接-${T}`}, '摘要', '理由', 90, true)`;
   await publishArticle(id, { releasedAt: new Date(Date.now() - 60_000) });
   await translatePending({ limit: 1 });
   const [tr] = await sql<{ body_html: string; complete: boolean }[]>`SELECT body_html, complete FROM translations WHERE article_id = ${id}`;
@@ -249,7 +249,7 @@ test("the length cap counts what the model is sent, not the addresses of links i
   const { articleId } = await upsertMaterial({ sourceId: SOURCE, url: `${URL_}-long-links`, title: `Long links ${T}`, language: "en",
     bodyText: html.replace(/<[^>]+>/g, ""), bodyHtml: html, bodyStatus: "ok", via: "fetch", publishedAt: new Date(Date.now() - 60_000) });
   await sql`INSERT INTO analyses (article_id,input_revision,origin,relevance,category,title_zh,summary_zh,reason_zh,score,selected)
-    VALUES (${articleId},1,'rule','pass','ai-models','长链接','摘要','理由',90,true)`;
+    VALUES (${articleId},1,'rule','pass','exhibitions','长链接','摘要','理由',90,true)`;
   await publishArticle(articleId, { releasedAt: new Date(Date.now() - 60_000) });
   assert.equal((await translateArticle(articleId)).status, "translated");
   const body = (await detail(articleId)).body;
@@ -261,20 +261,20 @@ test("the post a selected X post quotes is translated once and shown with the it
   const tweetId = "79000000000008";
   const postIdForFixture = "89000000000008";
   const { articleId: id } = await upsertMaterial({
-    sourceId: SOURCE, url: `https://x.com/bcherny/status/${postIdForFixture}`, title: `Sonnet ${T}`, language: "en", bodyText: "Try it!", bodyStatus: "ok",
+    sourceId: SOURCE, url: `https://x.com/bcherny/status/${postIdForFixture}`, title: `Exhibition ${T}`, language: "en", bodyText: "Try it!", bodyStatus: "ok",
     via: "fetch", publishedAt: new Date(Date.now() - 60_000), discoveredAt: new Date(Date.now() + 1_800_000),
-    xPost: { tweetId: postIdForFixture, authorName: "Boris", handle: "bcherny", text: "Try it!", quoted: { authorName: "Anthropic", handle: "AnthropicAI", text: `Introducing Claude Sonnet 5.5 ${T}`, url: `https://x.com/AnthropicAI/status/${tweetId}` } },
+    xPost: { tweetId: postIdForFixture, authorName: "Boris", handle: "bcherny", text: "Try it!", quoted: { authorName: "泰特美术馆", handle: "Tate", text: `Introducing the Exhibition ${T}`, url: `https://x.com/Tate/status/${tweetId}` } },
   });
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, reason_zh, score, selected)
-            VALUES (${id}, 1, 'rule', 'pass', 'ai-models', ${`引用-${T}`}, '摘要', '理由', 90, true)`;
+            VALUES (${id}, 1, 'rule', 'pass', 'exhibitions', ${`引用-${T}`}, '摘要', '理由', 90, true)`;
   await publishArticle(id, { releasedAt: new Date(Date.now() - 60_000) });
   const run = await translatePending({ limit: 1 });
   assert.ok(run.quotes >= 1);
   const [q] = await sql<{ text_zh: string; origin: string }[]>`SELECT text_zh, origin FROM quote_translations WHERE tweet_id = ${tweetId}`;
-  assert.deepEqual({ ...q }, { text_zh: "隆重推出 Sonnet 5.5。", origin: "model" });
+  assert.deepEqual({ ...q }, { text_zh: "新展览隆重开幕。", origin: "model" });
   const res = await app.inject({ method: "GET", url: `/api/site/items/${id}` });
   const item = JSON.parse(res.body) as { x: { quoted: { html: string; translationHtml: string | null } } };
-  assert.deepEqual([item.x.quoted.html, item.x.quoted.translationHtml], [`<p>Introducing Claude Sonnet 5.5 ${T}</p>`, "<p>隆重推出 Sonnet 5.5。</p>"]);
+  assert.deepEqual([item.x.quoted.html, item.x.quoted.translationHtml], [`<p>Introducing the Exhibition ${T}</p>`, "<p>新展览隆重开幕。</p>"]);
   await translatePending({ limit: 1 });
   const receipts = await sql<{ status: string }[]>`SELECT status FROM receipts WHERE purpose = 'translate_quoted' AND subject = ${`quote:${tweetId}`}`;
   assert.equal(receipts.length, 1, "translated once");
@@ -284,7 +284,7 @@ test("the post a selected X post quotes is translated once and shown with the it
 
 test("an unusable X translation gets a bounded fresh attempt instead of terminal skipped", async () => {
   const marker = `alignment-x-${T}`;
-  const text = `A new model release with practical improvements and detailed availability notes ${marker}. This post explains the new behavior and user-visible changes.`;
+  const text = `A new exhibition opening with fresh artworks and detailed visiting notes ${marker}. This post explains the new behavior and user-visible changes.`;
   const postIdForFixture = "99000000000009";
   const { articleId: id } = await upsertMaterial({
     sourceId: SOURCE, url: `https://x.com/example/status/${postIdForFixture}`, title: `Alignment X ${T}`, language: "en",
@@ -292,7 +292,7 @@ test("an unusable X translation gets a bounded fresh attempt instead of terminal
     xPost: { tweetId: postIdForFixture, authorName: "Test", handle: "example", text },
   });
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, reason_zh, score, selected)
-            VALUES (${id}, 1, 'rule', 'pass', 'ai-models', ${`校验-X-${T}`}, '摘要', '理由', 90, true)`;
+            VALUES (${id}, 1, 'rule', 'pass', 'exhibitions', ${`校验-X-${T}`}, '摘要', '理由', 90, true)`;
   await publishArticle(id, { releasedAt: new Date(Date.now() - 60_000) });
   misalignedAnswers.set(marker, 1);
   const before = provider.hits();
@@ -321,7 +321,7 @@ test("fully unusable body translations stop after three recorded attempts", asyn
     publishedAt: new Date(Date.now() - 60_000), discoveredAt: new Date(Date.now() + 7_200_000),
   });
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, reason_zh, score, selected)
-            VALUES (${id}, 1, 'rule', 'pass', 'ai-models', ${`校验正文-${T}`}, '摘要', '理由', 90, true)`;
+            VALUES (${id}, 1, 'rule', 'pass', 'exhibitions', ${`校验正文-${T}`}, '摘要', '理由', 90, true)`;
   await publishArticle(id, { releasedAt: new Date(Date.now() - 60_000) });
   misalignedAnswers.set(marker, 10);
   const before = provider.hits();
@@ -348,7 +348,7 @@ test("a received alignment retry survives a failed translation commit without pa
     xPost: { tweetId, authorName: "Test", handle: "example", text: post },
   });
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, reason_zh, score, selected)
-            VALUES (${id}, 1, 'rule', 'pass', 'ai-models', ${`恢复测试-${T}`}, '摘要', '理由', 90, true)`;
+            VALUES (${id}, 1, 'rule', 'pass', 'exhibitions', ${`恢复测试-${T}`}, '摘要', '理由', 90, true)`;
   await publishArticle(id, { releasedAt: new Date(Date.now() - 60_000) });
   misalignedAnswers.set(marker, 1);
   const before = provider.hits();
@@ -396,7 +396,7 @@ test("an overloaded provider and a timed-out request use up no attempts: after t
     bodyStatus: "ok", via: "fetch", publishedAt: new Date(Date.now() - 60_000), discoveredAt: new Date(Date.now() + 14_400_000),
   });
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, reason_zh, score, selected)
-            VALUES (${id}, 1, 'rule', 'pass', 'ai-models', ${`超时-${T}`}, '摘要', '理由', 90, true)`;
+            VALUES (${id}, 1, 'rule', 'pass', 'exhibitions', ${`超时-${T}`}, '摘要', '理由', 90, true)`;
   await publishArticle(id, { releasedAt: new Date(Date.now() - 60_000) });
 
   // First overloaded (503, nothing billed), then the connection is lost after the request went out.
@@ -439,7 +439,7 @@ test("account 429 pauses translation without spending the article attempts", asy
     bodyStatus: "ok", via: "fetch", publishedAt: new Date(Date.now() - 60_000), discoveredAt: new Date(Date.now()+20_000_000),
   });
   await sql`INSERT INTO analyses(article_id,input_revision,origin,relevance,category,title_zh,summary_zh,reason_zh,score,selected)
-    VALUES(${id},1,'rule','pass','ai-models','账户等待','摘要','理由',90,true)`;
+    VALUES(${id},1,'rule','pass','exhibitions','账户等待','摘要','理由',90,true)`;
   await publishArticle(id,{releasedAt:new Date(Date.now()-60_000)});
   const original = process.env.TRANSLATE_MODEL;
   const denied=await stub(()=>new Reply(429,{error:{code:"1113",message:"account unavailable"}}));
@@ -472,7 +472,7 @@ test("a selected X long article is translated as its page shows it: the article,
   const html = `<h2>Pricing ${T}</h2><p>The price is twenty dollars ${T}.</p><figure><img src="https://pbs.twimg.com/media/long-${T}.jpg" alt=""></figure>`;
   await sql`UPDATE articles SET x_article=${sql.json({title:'Saved long article',text:`Pricing. The price is twenty dollars ${T}.`,html})} WHERE id=${long}`;
   await sql`INSERT INTO analyses(article_id,input_revision,origin,relevance,category,title_zh,summary_zh,reason_zh,score,selected)
-    VALUES(${long},1,'rule','pass','ai-models','保存的长文','摘要','理由',90,true)`;
+    VALUES(${long},1,'rule','pass','exhibitions','保存的长文','摘要','理由',90,true)`;
   await publishArticle(long,{releasedAt:new Date(Date.now()-60_000)});
   const run = await translatePending({limit:1});
   assert.equal(run.done.find(r=>r.articleId===long)?.status,'translated');
@@ -507,7 +507,7 @@ test("a post quoting a long-article post gets the quoted words translated, not t
     xPost: {tweetId: quotingTweet, authorName: 'Reader', handle: 'reader', text: 'Worth reading',
       quoted: {authorName: 'Writer', handle: 'writer', text: `My long piece ${T} is out now`, url: `https://x.com/writer/status/${longTweet}`}}});
   await sql`INSERT INTO analyses(article_id,input_revision,origin,relevance,category,title_zh,summary_zh,reason_zh,score,selected)
-    VALUES(${quoting},1,'rule','pass','ai-models',${`引用长文-${T}`},'摘要','理由',90,true)`;
+    VALUES(${quoting},1,'rule','pass','exhibitions',${`引用长文-${T}`},'摘要','理由',90,true)`;
   await publishArticle(quoting,{releasedAt:new Date(Date.now()-60_000)});
   await translateQuotes();
   const [q] = await sql<{ text_zh: string; origin: string }[]>`SELECT text_zh,origin FROM quote_translations WHERE tweet_id=${longTweet}`;
@@ -539,7 +539,7 @@ test("a failed old translation does not consume or overwrite the corrected revis
       bodyStatus:"ok" as const,via:"fetch" as const,publishedAt:new Date(Date.now() - 60_000),discoveredAt:new Date(Date.now()+40_000_000)};
     const {articleId:id}=await upsertMaterial(input);
     await sql`INSERT INTO analyses(article_id,input_revision,origin,relevance,category,title_zh,summary_zh,reason_zh,score,selected)
-      VALUES(${id},1,'rule','pass','ai-models','价格更正','摘要','理由',90,true)`;
+      VALUES(${id},1,'rule','pass','exhibitions','价格更正','摘要','理由',90,true)`;
     await publishArticle(id,{releasedAt:new Date(Date.now()-60_000)});
     const entered=gate(),release=gate();
     const rejected=await stub(async()=>{entered.open();await release.promise;return new Reply(400,{error:"invalid old request"});});
@@ -560,7 +560,7 @@ test("a failed old translation does not consume or overwrite the corrected revis
       release.open();process.env.DEEPSEEK_BASE_URL=`${provider.url}/v1`;await rejected.close();
     }
     await sql`INSERT INTO analyses(article_id,input_revision,origin,relevance,category,title_zh,summary_zh,reason_zh,score,selected)
-      VALUES(${id},2,'rule','pass','ai-models','价格已更正','摘要','理由',90,true)`;
+      VALUES(${id},2,'rule','pass','exhibitions','价格已更正','摘要','理由',90,true)`;
     await publishArticle(id,{releasedAt:new Date(Date.now()-60_000)});
     assert.equal((await translatePending({limit:1})).done.find(r=>r.articleId===id)?.status,'translated');
     assert.match((await detail(id)).body.zh??'',/二十美元/);
@@ -614,7 +614,7 @@ for (const misaligned of [false, true]) test(`SIGTERM finishes the sent ${misali
   const second = misaligned ? `Second paragraph ${T}.` : `Second paragraph ${T}. ${'More English '.repeat(170)}`;
   const { articleId } = await upsertMaterial({ sourceId: SHUTDOWN_SOURCE, url: `https://example.org/translation-shutdown-${T}/${misaligned}`, title: `Shutdown ${T}`, bodyHtml: `<p>${first}</p><p>${second}</p>`, bodyText: first + second, bodyStatus: 'ok', language: 'en', via: 'fetch', publishedAt: new Date(Date.now() - 60_000), discoveredAt: new Date(Date.now() + 86_400_000) });
   await sql`INSERT INTO analyses (article_id,input_revision,origin,relevance,category,title_zh,summary_zh,reason_zh,score,selected)
-    VALUES (${articleId},1,'rule','pass','ai-models',${`终止测试${T}`},'摘要','理由',90,true)`;
+    VALUES (${articleId},1,'rule','pass','exhibitions',${`终止测试${T}`},'摘要','理由',90,true)`;
   await publishArticle(articleId, { releasedAt: new Date(Date.now() - 60_000) });
   const interrupted = runTranslation();
   await Promise.race([active.asked.promise, interrupted.done.then(() => assert.fail('translation ended before a request'))]);
@@ -643,7 +643,7 @@ test('a batch the provider refuses after SIGTERM is an interruption, not a trans
   active = { asked: gate(), hold: gate(), calls: 0, misaligned: false, refused: true };
   const { articleId } = await upsertMaterial({ sourceId: SHUTDOWN_SOURCE, url: `https://example.org/translation-shutdown-${T}/refused`, title: `Refused ${T}`, bodyHtml: `<p>Refused paragraph ${T}.</p><p>Another refused paragraph ${T}.</p>`, bodyText: `Refused paragraph ${T}. Another refused paragraph ${T}.`, bodyStatus: 'ok', language: 'en', via: 'fetch', publishedAt: new Date(Date.now() - 60_000), discoveredAt: new Date(Date.now() + 86_400_000) });
   await sql`INSERT INTO analyses (article_id,input_revision,origin,relevance,category,title_zh,summary_zh,reason_zh,score,selected)
-    VALUES (${articleId},1,'rule','pass','ai-models',${`拒绝测试${T}`},'摘要','理由',90,true)`;
+    VALUES (${articleId},1,'rule','pass','exhibitions',${`拒绝测试${T}`},'摘要','理由',90,true)`;
   await publishArticle(articleId, { releasedAt: new Date(Date.now() - 60_000) });
   const interrupted = runTranslation();
   await Promise.race([active.asked.promise, interrupted.done.then((r) => assert.fail(`translation ended before a request: ${JSON.stringify(r)}`))]);
