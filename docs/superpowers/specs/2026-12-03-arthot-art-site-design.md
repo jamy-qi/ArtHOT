@@ -110,7 +110,7 @@ MoMA、泰特美术馆、古根海姆、卢浮宫、大英博物馆、大都会�
 
 ### 7. `industry/selection.ts` — 门槛
 
-`thresholds` 保持 `{ T1: 60, T1_5: 65, T2: 76 }`；`classes` 删空（AI 的「生态与基础设施」「评测榜单」不适用于艺术行业）；`understandFloor`/`browseFloor` 保持。
+`thresholds` 保持 `{ T1: 60, T1_5: 65, T2: 76 }`；`classes` 保留一个示范类 `gallery`（画廊，threshold 70，在 60–76 之间）——画廊官方账号的日常展览公告密集，读者要看的只是其中的重要展览。这是引擎「信源类别抬高门槛」机制的合理艺术对应（`tests/` 里该机制的测试依赖一个位于官方与媒体门槛之间的 class）；门槛值上线后需用自己的样本重新校准；`understandFloor`/`browseFloor` 保持。
 
 ### 8. 测试同步 — `tests/`
 
