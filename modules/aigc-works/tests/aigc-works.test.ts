@@ -20,9 +20,9 @@ after(async () => {
   await closeDb();
 });
 
-async function source(id: string, withUse = true) {
-  await sql`INSERT INTO sources (id, name, kind, participation_mode, uses)
-    VALUES (${id}, ${id}, 'x_search', 'isolated', ${withUse ? [USE] : []})`;
+async function source(id: string, withUse = true, siteFulltext = true) {
+  await sql`INSERT INTO sources (id, name, kind, participation_mode, uses, site_fulltext)
+    VALUES (${id}, ${id}, 'x_search', 'isolated', ${withUse ? [USE] : []}, ${siteFulltext})`;
 }
 
 interface WorkOpts {
@@ -31,6 +31,7 @@ interface WorkOpts {
   retweet?: number;
   views?: number;
   media?: boolean;
+  withdrawn?: boolean;
 }
 
 async function work(id: string, sourceId: string, opts: WorkOpts) {
@@ -39,6 +40,10 @@ async function work(id: string, sourceId: string, opts: WorkOpts) {
   await sql`INSERT INTO articles (id, source_id, identity_key, url, title, author, published_at, discovered_at, timeline_at, media, raw)
     VALUES (${id}, ${sourceId}, ${id}, ${`https://x.com/a/status/${id}`}, ${id}, 'creator', ${at}, ${at}, ${at},
       ${sql.json(media)}, ${sql.json({ favorite: opts.favorite ?? 0, retweet: opts.retweet ?? 0, views: opts.views ?? 0 })})`;
+  if (opts.withdrawn) {
+    await sql`INSERT INTO publications (article_id, title, source_id, channel, url, discovered_at, timeline_at, sort_at, visibility)
+      VALUES (${id}, ${id}, ${sourceId}, 'x', ${`https://x.com/a/status/${id}`}, ${at}, ${at}, ${at}, 'withdrawn')`;
+  }
 }
 
 test("returns no works when no source has the use", async () => {
@@ -83,6 +88,26 @@ test("excludes a stale backfill", async () => {
       ${sql.json({ favorite: 500, retweet: 0, views: 0 })}, true, 'stale-on-discovery')`;
   const works = await listWorks(new Date());
   assert.ok(!works.some((w) => w.id === `${T}-b1`));
+});
+
+test("hides media when the source does not allow full text", async () => {
+  const s = `${T}-s4`;
+  await source(s, true, false);
+  await work(`${T}-e1`, s, { hoursBefore: 1, favorite: 500 });
+  const works = await listWorks(new Date());
+  const w = works.find((x) => x.id === `${T}-e1`);
+  assert.ok(w, "the work still ranks without full text");
+  assert.equal(w.media.length, 0, "media is withheld without the source's full-text licence");
+});
+
+test("excludes a withdrawn work", async () => {
+  const s = `${T}-s5`;
+  await source(s);
+  await work(`${T}-f1`, s, { hoursBefore: 1, favorite: 500, withdrawn: true });
+  await work(`${T}-f2`, s, { hoursBefore: 1, favorite: 100 });
+  const works = await listWorks(new Date());
+  assert.ok(!works.some((w) => w.id === `${T}-f1`), "withdrawn work is gone");
+  assert.ok(works.some((w) => w.id === `${T}-f2`), "the other work stays");
 });
 
 test("GET /api/site/aigc-works returns ranked works", async () => {

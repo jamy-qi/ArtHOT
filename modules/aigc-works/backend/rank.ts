@@ -26,6 +26,12 @@ interface Row {
   timeline_at: Date;
   media: MediaItem[];
   raw: { favorite?: number; retweet?: number; views?: number } | null;
+  /** Whether the source's full text (X text and pictures) may be shown on the site. */
+  site_fulltext: boolean;
+  /** Present for editorial sources; withdrawn works stay out of the gallery. */
+  visibility: string | null;
+  /** Withholds the original text and media (pending review, an editor's override). */
+  suppress_original: boolean | null;
 }
 
 const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -50,13 +56,17 @@ export async function listWorks(now: Date = new Date(), db: Db = sql): Promise<W
   const ids = sources.map((s) => s.id);
   const windowStart = new Date(now.getTime() - WINDOW_MS);
   const rows = await db<Row[]>`
-    SELECT a.id, a.url, a.title, a.author, a.published_at, a.timeline_at, a.media, a.raw
+    SELECT a.id, a.url, a.title, a.author, a.published_at, a.timeline_at, a.media, a.raw,
+           s.site_fulltext, p.visibility, p.suppress_original
     FROM articles a
+    JOIN sources s ON s.id = a.source_id
+    LEFT JOIN publications p ON p.article_id = a.id
     WHERE (a.source_id = ANY(${ids}::text[])
        OR a.id IN (SELECT article_id FROM article_discoveries WHERE source_id = ANY(${ids}::text[])))
       AND ${newsCondition}
       AND jsonb_array_length(a.media) > 0
-      AND a.timeline_at >= ${windowStart}`;
+      AND a.timeline_at >= ${windowStart}
+      AND (p.article_id IS NULL OR p.visibility <> 'withdrawn')`;
   return rows
     .map((row) => {
       const favorite = num(row.raw?.favorite);
@@ -64,7 +74,11 @@ export async function listWorks(now: Date = new Date(), db: Db = sql): Promise<W
       const views = num(row.raw?.views);
       const engagement = favorite + RETWEET_WEIGHT * retweet + Math.round(views / VIEWS_DIVISOR);
       const ageHours = Math.max(0, (now.getTime() - row.timeline_at.getTime()) / 3600_000);
-      const media = row.media.map(mediaView).filter((m): m is WorkMedia => m !== null);
+      // X text and pictures count as full text on this site: expose them only when the source allows
+      // it and the publication does not withhold the original.
+      const media = row.site_fulltext && !(row.suppress_original ?? false)
+        ? row.media.map(mediaView).filter((m): m is WorkMedia => m !== null)
+        : [];
       return {
         work: {
           id: row.id,
@@ -81,7 +95,7 @@ export async function listWorks(now: Date = new Date(), db: Db = sql): Promise<W
         engagement,
       };
     })
-    .filter((w) => w.engagement > 0 && w.work.media.length > 0)
+    .filter((w) => w.engagement > 0)
     .sort((a, b) => b.work.score - a.work.score)
     .slice(0, LIMIT)
     .map((w) => w.work);
